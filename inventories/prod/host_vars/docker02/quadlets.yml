@@ -31,7 +31,7 @@ quadlet_app_containers:
 
   # --- Notifications and monitoring --------------------------------------------
   - name: ntfy
-    image: docker.io/binwiederhier/ntfy:latest # TODO: pin a version
+    image: docker.io/binwiederhier/ntfy:v2.38.4
     exec: serve
     ports: ["2586:2586"]
     volumes:
@@ -42,7 +42,7 @@ quadlet_app_containers:
       TZ: Europe/Berlin
 
   - name: healthchecks
-    image: docker.io/healthchecks/healthchecks:latest # TODO: pin a version
+    image: docker.io/healthchecks/healthchecks:v5.1
     networks: [services]
     volumes: ["healthchecks-data:/data:U"]
     secrets:
