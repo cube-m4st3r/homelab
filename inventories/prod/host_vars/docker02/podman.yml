@@ -1,6 +1,6 @@
 ---
 podman_host_user: services
 podman_host_socket: true
-podman_host_auto_update_timer: false
+podman_host_auto_update_timer: true
 
 quadlet_app_user: services

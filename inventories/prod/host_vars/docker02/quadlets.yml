@@ -127,3 +127,11 @@ quadlet_app_containers:
     requires: [homelable-backend]
     env:
       BACKEND_UPSTREAM: homelable-backend:8000
+
+  - name: homelab-docs
+    description: Homelab docs (Zensical)
+    image: ghcr.io/cube-m4st3r/homelab-docs:latest
+    auto_update: registry
+    networks: [services]
+    labels:
+      diun.enable: "false"
