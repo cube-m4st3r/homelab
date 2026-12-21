@@ -1,0 +1,17 @@
+---
+# ansible-navigator runs every playbook inside the homelab-ee image.
+#   ansible-navigator run playbooks/site.yml --syntax-check
+# macOS: SSH agent forwarding into the container doesn't work with Podman there,
+# so use ansible-playbook for real runs from the Mac (see the homelab-ee README).
+ansible-navigator:
+  execution-environment:
+    enabled: true
+    container-engine: podman
+    image: ghcr.io/cube-m4st3r/homelab-ee:latest
+    pull:
+      policy: missing
+  mode: stdout
+  playbook-artifact:
+    enable: false
+  logging:
+    file: .cache/ansible-navigator.log
