@@ -1,0 +1,3 @@
+---
+- name: Rootless Podman services
+  ansible.builtin.import_playbook: podman_hosts.yml

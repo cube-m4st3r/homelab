@@ -1,0 +1,8 @@
+---
+- name: Deploy rootless Podman Quadlets
+  hosts: podman_hosts
+  roles:
+    - role: cube_m4st3r.homelab.podman_host
+      tags: [podman_host]
+    - role: cube_m4st3r.homelab.quadlet_app
+      tags: [quadlets]

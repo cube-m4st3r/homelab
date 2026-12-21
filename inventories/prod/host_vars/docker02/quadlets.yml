@@ -1,0 +1,132 @@
+---
+# Every container on docker02. The cube_m4st3r.homelab.quadlet_app role turns each entry
+# into ~/.config/containers/systemd/<name>.container for the "services" user.
+# Reference: ansible-doc -t role cube_m4st3r.homelab.quadlet_app
+
+quadlet_app_networks:
+  - name: services
+
+# Secrets are not managed by Ansible yet. The containers below use Podman secrets that
+# already exist on docker02 (podman secret ls). Once their values live in 1Password,
+# list them here with a lookup, e.g.:
+#   - name: hc_secret_key
+#     value: "{{ lookup('community.general.onepassword', 'Healthchecks', field='secret_key', vault='Homelab') }}"
+quadlet_app_secrets: []
+
+quadlet_app_containers:
+  # --- Reverse proxy -----------------------------------------------------------
+  - name: caddy-internal
+    description: Caddy (intern, *.home.cubemaster.de)
+    image: localhost/caddy-cloudflare:latest # built locally, see labels
+    networks: [services]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - "%h/caddy-internal/Caddyfile:/etc/caddy/Caddyfile:Z"
+      - caddy-internal-data:/data
+      - caddy-internal-config:/config
+    secrets:
+      - { name: cf_api_token, target: CF_API_TOKEN }
+    labels:
+      diun.enable: "false" # local image, no registry to check
+
+  # --- Notifications and monitoring --------------------------------------------
+  - name: ntfy
+    image: docker.io/binwiederhier/ntfy:latest # TODO: pin a version
+    exec: serve
+    ports: ["2586:2586"]
+    volumes:
+      - "%h/ntfy/config:/etc/ntfy"
+      - "%h/ntfy/cache:/var/cache/ntfy"
+      - "%h/ntfy/lib:/var/lib/ntfy"
+    env:
+      TZ: Europe/Berlin
+
+  - name: healthchecks
+    image: docker.io/healthchecks/healthchecks:latest # TODO: pin a version
+    networks: [services]
+    volumes: ["healthchecks-data:/data:U"]
+    secrets:
+      - { name: hc_secret_key, target: SECRET_KEY }
+    env:
+      DB: sqlite
+      DB_NAME: /data/hc.sqlite
+      SITE_ROOT: https://healthchecks.home.cubemaster.de
+      SITE_NAME: Cubemaster Healthchecks
+      REGISTRATION_OPEN: "False"
+      DEBUG: "False"
+      ALLOWED_HOSTS: healthchecks.home.cubemaster.de,healthchecks
+
+  - name: uptime-kuma
+    description: Uptime Kuma
+    image: docker.io/louislam/uptime-kuma:2.5.11-slim
+    networks: [services]
+    volumes: ["uptime-kuma-data:/app/data:U"]
+    container_options: [AddCapability=NET_RAW]
+
+  - name: diun
+    description: Diun (image update notifier)
+    image: docker.io/crazymax/diun:4.31
+    exec: serve
+    networks: [services]
+    after: [healthchecks]
+    volumes:
+      - diun-data:/data
+      - "%t/podman/podman.sock:/var/run/docker.sock"
+    secrets:
+      - { name: diun_ntfy_token, target: DIUN_NOTIF_NTFY_TOKEN }
+      - { name: diun_discord_webhook, target: DIUN_NOTIF_DISCORD_WEBHOOKURL }
+    env:
+      TZ: Europe/Berlin
+      DIUN_WATCH_SCHEDULE: "0 18 * * *"
+      DIUN_WATCH_FIRSTCHECKNOTIF: "false"
+      DIUN_WATCH_HEALTHCHECKS_BASEURL: http://healthchecks:8000/ping/
+      DIUN_WATCH_HEALTHCHECKS_UUID: dafc21ca-fb75-4e95-a212-ad61859906b6
+      DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT: "true"
+      DIUN_DEFAULTS_WATCHREPO: "true"
+      DIUN_DEFAULTS_SORTTAGS: semver
+      DIUN_DEFAULTS_INCLUDETAGS: '^v?\d+\.\d+\.\d+$'
+      DIUN_DEFAULTS_MAXTAGS: "5"
+      DIUN_NOTIF_NTFY_ENDPOINT: https://ntfy.cubemaster.de
+      DIUN_NOTIF_NTFY_TOPIC: diun-updates
+
+  # --- Backups -------------------------------------------------------------------
+  - name: zerobyte
+    description: Zerobyte
+    image: ghcr.io/nicotsx/zerobyte:v0.44
+    ports: ["4096:4096"]
+    volumes:
+      - "%h/zerobyte/data:/var/lib/zerobyte"
+      - "%h/.config/rclone:/root/.config/rclone:ro"
+      - "%h/.ssh/storagebox_access:/root/.ssh/storagebox_access:ro"
+    secrets:
+      - { name: zerobyte_app_secret, target: APP_SECRET }
+    env:
+      TZ: Europe/Berlin
+      BASE_URL: http://192.168.2.21:4096
+      WEBHOOK_ALLOWED_ORIGINS: https://ntfy.cubemaster.de,https://discord.com
+    container_options:
+      - AddCapability=SYS_ADMIN
+      - AddDevice=/dev/fuse
+
+  # --- Homelable (network map + docs) ---------------------------------------------
+  - name: homelable-backend
+    description: Homelable Backend
+    image: ghcr.io/pouzor/homelable-backend:4.0.0
+    networks: [services]
+    volumes: ["homelable-data:/app/data"]
+    env_files: ["%h/homelable/homelable.env"]
+    secrets:
+      - { name: homelable_secret_key, target: SECRET_KEY }
+      - { name: homelable_pw_hash, target: AUTH_PASSWORD_HASH }
+      - { name: homelable_git_token, target: GIT_SYNC_TOKEN }
+      - { name: homelable_ts_secret, target: TAILSCALE_OAUTH_CLIENT_SECRET }
+      - { name: homelable_pve_secret, target: PROXMOX_TOKEN_SECRET }
+    container_options: [AddCapability=NET_RAW]
+
+  - name: homelable-frontend
+    description: Homelable Frontend
+    image: ghcr.io/pouzor/homelable-frontend:4.0.0
+    networks: [services]
+    requires: [homelable-backend]
+    env:
+      BACKEND_UPSTREAM: homelable-backend:8000
