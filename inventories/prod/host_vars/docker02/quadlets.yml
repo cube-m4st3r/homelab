@@ -96,6 +96,8 @@ quadlet_app_containers:
       - "%h/zerobyte/data:/var/lib/zerobyte"
       - "%h/.config/rclone:/root/.config/rclone:ro"
       - "%h/.ssh/storagebox_access:/root/.ssh/storagebox_access:ro"
+      - koel-music:/mnt/music/songs:ro
+      - navidrome-data:/mnt/music/navidrome:ro
     secrets:
       - { name: zerobyte_app_secret, target: APP_SECRET }
     env:
