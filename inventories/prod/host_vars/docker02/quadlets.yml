@@ -178,3 +178,14 @@ quadlet_app_containers:
       DB_USERNAME: koel
       TRANSCODE_FLAC: "false"
     service_options: [RestartSec=10]
+
+  - name: navidrome
+    description: Navidrome music streaming
+    image: docker.io/deluan/navidrome:0.66.0
+    networks: [services]
+    volumes:
+      - navidrome-data:/data
+      - koel-music:/music:ro
+    env:
+      TZ: Europe/Berlin
+      ND_BASEURL: https://navidrome.home.cubemaster.de
