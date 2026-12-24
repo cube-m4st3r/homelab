@@ -135,3 +135,45 @@ quadlet_app_containers:
     networks: [services]
     labels:
       diun.enable: "false"
+
+  - name: koel-db
+    description: PostgreSQL for Koel
+    image: docker.io/library/postgres:17.12-alpine
+    networks: [services]
+    volumes: ["koel-db-data:/var/lib/postgresql/data"]
+    secrets:
+      - { name: koel_db_password, target: POSTGRES_PASSWORD }
+    env:
+      TZ: Europe/Berlin
+      POSTGRES_DB: koel
+      POSTGRES_USER: koel
+    labels:
+      diun.include_tags: '^17\.\d+-alpine$' # stay on major version 17
+
+  - name: koel
+    description: Koel music streaming
+    image: docker.io/phanan/koel:10.0.0
+    networks: [services]
+    requires: [koel-db]
+    volumes:
+      - koel-music:/music
+      - koel-images:/var/www/html/storage/app/public/images
+      - koel-search:/var/www/html/storage/search-indexes
+    secrets:
+      - { name: koel_app_key, target: APP_KEY }
+      - { name: koel_db_password, target: DB_PASSWORD }
+      - { name: spotify_koel_client_id, target: SPOTIFY_CLIENT_ID }
+      - { name: spotify_koel_client_secret, target: SPOTIFY_CLIENT_SECRET }
+      - { name: koel_youtube_api_key, target: YOUTUBE_API_KEY }
+    env:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://music.home.cubemaster.de
+      FORCE_HTTPS: "true"
+      TRUSTED_HOSTS: music.home.cubemaster.de,koel,localhost
+      DB_CONNECTION: pgsql
+      DB_HOST: koel-db
+      DB_PORT: "5432"
+      DB_DATABASE: koel
+      DB_USERNAME: koel
+    service_options: [RestartSec=10]
