@@ -189,3 +189,6 @@ quadlet_app_containers:
     env:
       TZ: Europe/Berlin
       ND_BASEURL: https://navidrome.home.cubemaster.de
+      ND_BACKUP_PATH: /data/backup
+      ND_BACKUP_SCHEDULE: "0 3 * * *"
+      ND_BACKUP_COUNT: "7"
