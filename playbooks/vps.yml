@@ -1,0 +1,44 @@
+---
+- name: Harden SSH on the VPS
+  hosts: vps
+  become: true
+  tags: [ssh]
+  tasks:
+    - name: Write the sshd drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-homelab.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+        content: |
+          # Managed by Ansible (homelab repo, playbooks/vps.yml)
+          # sshd uses the first value it finds, so 00- wins over 50-cloud-init.conf.
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin no
+          X11Forwarding no
+          MaxAuthTries 6
+      notify: Reload ssh
+
+    - name: Apply the change now, so the check below sees it
+      ansible.builtin.meta: flush_handlers
+
+    - name: Read the effective sshd settings
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: vps_sshd
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Make sure password and root logins are really off
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in vps_sshd.stdout_lines"
+          - "'permitrootlogin no' in vps_sshd.stdout_lines"
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Reload ssh
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: reloaded
