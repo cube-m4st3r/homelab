@@ -176,4 +176,5 @@ quadlet_app_containers:
       DB_PORT: "5432"
       DB_DATABASE: koel
       DB_USERNAME: koel
+      TRANSCODE_FLAC: "false"
     service_options: [RestartSec=10]
