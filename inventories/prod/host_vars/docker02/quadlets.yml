@@ -195,6 +195,7 @@ quadlet_app_containers:
       ND_BACKUP_PATH: /data/backup
       ND_BACKUP_SCHEDULE: "0 3 * * *"
       ND_BACKUP_COUNT: "7"
+      ND_AGENTS: apple-music,deezer,listenbrainz
 
   - name: audiobookshelf
     description: Audiobookshelf podcasts and audiobooks
