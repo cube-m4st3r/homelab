@@ -98,6 +98,7 @@ quadlet_app_containers:
       - "%h/.ssh/storagebox_access:/root/.ssh/storagebox_access:ro"
       - koel-music:/mnt/music/songs:ro
       - navidrome-data:/mnt/music/navidrome:ro
+      - audiobookshelf-metadata:/mnt/audiobookshelf:ro
     secrets:
       - { name: zerobyte_app_secret, target: APP_SECRET }
     env:
@@ -194,3 +195,14 @@ quadlet_app_containers:
       ND_BACKUP_PATH: /data/backup
       ND_BACKUP_SCHEDULE: "0 3 * * *"
       ND_BACKUP_COUNT: "7"
+
+  - name: audiobookshelf
+    description: Audiobookshelf podcasts and audiobooks
+    image: ghcr.io/advplyr/audiobookshelf:3.0.1
+    networks: [services]
+    volumes:
+      - audiobookshelf-config:/config
+      - audiobookshelf-metadata:/metadata
+      - audiobookshelf-podcasts:/podcasts
+    env:
+      TZ: Europe/Berlin
