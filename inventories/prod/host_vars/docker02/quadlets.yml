@@ -180,6 +180,7 @@ quadlet_app_containers:
       DB_DATABASE: koel
       DB_USERNAME: koel
       TRANSCODE_FLAC: "false"
+      LISTENBRAINZ_API_ENDPOINT: http://koito:4110/apis/listenbrainz
     service_options: [RestartSec=10]
 
   - name: navidrome
@@ -196,6 +197,7 @@ quadlet_app_containers:
       ND_BACKUP_SCHEDULE: "0 3 * * *"
       ND_BACKUP_COUNT: "7"
       ND_AGENTS: apple-music,deezer,listenbrainz
+      ND_LISTENBRAINZ_BASEURL: http://koito:4110/apis/listenbrainz/1/
 
   - name: audiobookshelf
     description: Audiobookshelf podcasts and audiobooks
