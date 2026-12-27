@@ -99,6 +99,7 @@ quadlet_app_containers:
       - koel-music:/mnt/music/songs:ro
       - navidrome-data:/mnt/music/navidrome:ro
       - audiobookshelf-metadata:/mnt/audiobookshelf:ro
+      - "%h/backups:/mnt/backups:ro"
     secrets:
       - { name: zerobyte_app_secret, target: APP_SECRET }
     env:
