@@ -223,3 +223,21 @@ quadlet_app_containers:
       KOITO_DEFAULT_USERNAME: admin
       KOITO_ENABLE_LBZ_RELAY: "true"
       KOITO_LBZ_RELAY_URL: https://api.listenbrainz.org/1
+
+  - name: multi-scrobbler
+    description: multi-scrobbler
+    image: ghcr.io/foxxmd/multi-scrobbler:0.20.2
+    networks: [services]
+    after: [koito]
+    volumes: ["multi-scrobbler-config:/config"]
+    secrets:
+      - { name: spotify_koel_client_id, target: SPOTIFY_CLIENT_ID }
+      - { name: spotify_koel_client_secret, target: SPOTIFY_CLIENT_SECRET }
+      - { name: koito_api_key, target: KOITO_TOKEN }
+    env:
+      TZ: Europe/Berlin
+      SPOTIFY_ID: spotify
+      SPOTIFY_REDIRECT_URI: https://multi-scrobbler.home.cubemaster.de/callback
+      KOITO_ID: koito
+      KOITO_URL: http://koito:4110
+      KOITO_USER: admin
