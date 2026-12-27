@@ -207,3 +207,17 @@ quadlet_app_containers:
       - audiobookshelf-podcasts:/podcasts
     env:
       TZ: Europe/Berlin
+
+  - name: koito
+    description: Koito listening history
+    image: docker.io/gabehf/koito:v0.3.3
+    networks: [services]
+    volumes: ["koito-data:/etc/koito"]
+    secrets:
+      - { name: koito_admin_password, target: KOITO_DEFAULT_PASSWORD }
+      - { name: koito_lbz_relay_token, target: KOITO_LBZ_RELAY_TOKEN }
+    env:
+      TZ: Europe/Berlin
+      KOITO_DEFAULT_USERNAME: admin
+      KOITO_ENABLE_LBZ_RELAY: "true"
+      KOITO_LBZ_RELAY_URL: https://api.listenbrainz.org/1
