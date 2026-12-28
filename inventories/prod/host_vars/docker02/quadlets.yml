@@ -29,7 +29,7 @@ quadlet_app_containers:
       diun.enable: "false"
 
   - name: ntfy
-    image: docker.io/binwiederhier/ntfy:v2.38.4
+    image: docker.io/binwiederhier/ntfy:v2.40.0
     exec: serve
     ports: ["2586:2586"]
     volumes:
